@@ -1,0 +1,73 @@
+name: Hosted local-CI candidate qualification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-ci:
+    name: Exact selector + run_local_ci.sh
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    timeout-minutes: 120
+    steps:
+      - name: Prove repository variable is unset
+        if: vars.CI_RUNNER_LABELS != ''
+        run: |
+          echo 'CI_RUNNER_LABELS unexpectedly set in proof repository' >&2
+          exit 1
+      - name: Assert GitHub-hosted runner
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_NAME: ${{ runner.name }}
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+        run: |
+          printf 'RUNNER_ENVIRONMENT=%s\nRUNNER_NAME=%s\nRUNNER_OS=%s\nRUNNER_ARCH=%s\n' "$RUNNER_ENVIRONMENT" "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+      - name: Check out candidate template source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: TheArchitectit/agent-guardrails-template
+          ref: 6a0b59e2a5989243ac9a428a723e4fb53691696d
+          path: template
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check out approved AIGGP
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: TheArchitectit/AIGGP-Agentic-Framework
+          ref: 7d17d6f1baa4357110e57d3a6ffd55fbacdd77f7
+          path: template/.devgate
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Set up Go from candidate module declaration
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: template/mcp-server/go.mod
+          cache: false
+      - name: Install script prerequisites
+        run: |
+          python3 -m pip install --disable-pip-version-check pytest pytest-cov pyyaml
+          GOTOOLCHAIN=local go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+      - name: Verify candidate and tool checkout identities
+        working-directory: template
+        run: |
+          test "$(git rev-parse HEAD)" = 6a0b59e2a5989243ac9a428a723e4fb53691696d
+          test "$(git -C .devgate rev-parse HEAD)" = 7d17d6f1baa4357110e57d3a6ffd55fbacdd77f7
+          test "$(git -C .devgate remote get-url origin)" = https://github.com/TheArchitectit/AIGGP-Agentic-Framework
+          test -z "$(git -C .devgate status --porcelain --untracked-files=all)"
+          git check-ignore -q -- .devgate
+          command -v docker
+          docker --version
+          govulncheck -version
+      - name: Run exact candidate local CI entry point
+        working-directory: template
+        env:
+          MCP_DOCKER_CONTEXT_REQUIRE_CLI: '1'
+        run: scripts/run_local_ci.sh
