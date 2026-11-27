@@ -1,0 +1,29 @@
+name: Hosted default selector proof
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  selector:
+    runs-on: ${{ fromJSON(vars.CI_RUNNER_LABELS || '["ubuntu-latest"]') }}
+    steps:
+      - name: Prove repository variable is unset
+        if: vars.CI_RUNNER_LABELS != ''
+        run: |
+          echo 'CI_RUNNER_LABELS unexpectedly set in proof repository' >&2
+          exit 1
+      - name: Assert GitHub-hosted runner
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          RUNNER_NAME: ${{ runner.name }}
+          RUNNER_OS: ${{ runner.os }}
+          RUNNER_ARCH: ${{ runner.arch }}
+          IMAGE_OS: ${{ env.ImageOS }}
+          IMAGE_VERSION: ${{ env.ImageVersion }}
+        run: |
+          printf 'RUNNER_ENVIRONMENT=%s\nRUNNER_NAME=%s\nRUNNER_OS=%s\nRUNNER_ARCH=%s\nIMAGE_OS=%s\nIMAGE_VERSION=%s\n' "$RUNNER_ENVIRONMENT" "$RUNNER_NAME" "$RUNNER_OS" "$RUNNER_ARCH" "$IMAGE_OS" "$IMAGE_VERSION"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+          echo 'Exact selector fallback resolved to GitHub-hosted ubuntu-latest.'
