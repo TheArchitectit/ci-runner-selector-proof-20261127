@@ -30,7 +30,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: TheArchitectit/agent-guardrails-template
-          ref: 012a073637ffccced6f638238e50634c5f623168
+          ref: a39ebc26a708575d670ec516318d5dc7d811a9f1
           path: template
           fetch-depth: 1
           persist-credentials: false
@@ -58,7 +58,7 @@ jobs:
       - name: Verify candidate and tool checkout identities
         working-directory: template
         run: |
-          test "$(git rev-parse HEAD)" = 012a073637ffccced6f638238e50634c5f623168
+          test "$(git rev-parse HEAD)" = a39ebc26a708575d670ec516318d5dc7d811a9f1
           test "$(git -C .devgate rev-parse HEAD)" = 7d17d6f1baa4357110e57d3a6ffd55fbacdd77f7
           test "$(git -C .devgate remote get-url origin)" = https://github.com/TheArchitectit/AIGGP-Agentic-Framework
           test -z "$(git -C .devgate status --porcelain --untracked-files=all)"
