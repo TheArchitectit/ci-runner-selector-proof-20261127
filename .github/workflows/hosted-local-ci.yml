@@ -43,6 +43,15 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Check out approved AIGGP source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: TheArchitectit/AIGGP-Agentic-Framework
+          ref: 7d17d6f1baa4357110e57d3a6ffd55fbacdd77f7
+          path: template/.devgate
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Set up Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -73,6 +82,17 @@ jobs:
           printf 'GO_VERSION=%s\n' "$(go version)"
           printf 'OS_RELEASE=%s\n' "$(. /etc/os-release && printf '%s %s' "$ID" "$VERSION_ID")"
           printf 'KERNEL=%s\n' "$(uname -srmo)"
+          expected_aiggp=7d17d6f1baa4357110e57d3a6ffd55fbacdd77f7
+          actual_aiggp="$(git -C .devgate rev-parse --verify HEAD)"
+          printf 'EXPECTED_AIGGP_SHA=%s\nCHECKED_OUT_AIGGP_SHA=%s\n' "$expected_aiggp" "$actual_aiggp"
+          test "$actual_aiggp" = "$expected_aiggp"
+          remote="$(git -C .devgate remote get-url origin)"
+          printf 'AIGGP_ORIGIN=%s\n' "$remote"
+          test "$remote" = https://github.com/TheArchitectit/AIGGP-Agentic-Framework
+          test -z "$(git -C .devgate status --porcelain --untracked-files=all)"
+          git check-ignore -q -- .devgate
+          python3 .devgate/scripts/check_charset.py --repo .
+          python3 .devgate/tests/test_check_charset.py
 
       - name: Run all 29 defensive security rows
         working-directory: template
