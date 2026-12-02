@@ -48,6 +48,11 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install and record PyYAML adapter dependency
+        run: |
+          python3 -m pip install --disable-pip-version-check 'PyYAML>=6.0'
+          python3 -c 'import yaml; print(f"PYYAML_VERSION={yaml.__version__}")'
+
       - name: Set up Go from candidate module declaration
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
